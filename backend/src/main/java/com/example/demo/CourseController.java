@@ -1,8 +1,10 @@
 package com.example.demo;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,8 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class CourseController {
 
-    // simulated in-memory "database"
-    private static final List<Course> courseDatabase = new ArrayList<>();
+    // simulated in-memory "database" (thread-safe: GET and POST requests can overlap)
+    private static final List<Course> courseDatabase = new CopyOnWriteArrayList<>();
+    private static final AtomicLong idGenerator = new AtomicLong(3);
 
     static {
         courseDatabase.add(new Course(1L, "CSIS3275", "Software Engineering"));
@@ -22,11 +25,25 @@ public class CourseController {
 
     @GetMapping("/courses")
     public ResponseEntity<List<Course>> getAllCourses() {
-        // 204 No Content when there is nothing to return
         if (courseDatabase.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
-        // 200 OK with the JSON list of Course objects
         return ResponseEntity.ok(courseDatabase);
+    }
+
+    @PostMapping("/courses")
+    public ResponseEntity<Course> addCourse(@RequestBody Course newCourse) {
+        // reject empty code or title
+        if (newCourse.getCode() == null || newCourse.getCode().isBlank()
+                || newCourse.getTitle() == null || newCourse.getTitle().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        // give the new course the next ID and add it to the in-memory list
+        newCourse.setId(idGenerator.incrementAndGet());
+        newCourse.setCode(newCourse.getCode().trim());
+        newCourse.setTitle(newCourse.getTitle().trim());
+        courseDatabase.add(newCourse);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(newCourse);
     }
 }

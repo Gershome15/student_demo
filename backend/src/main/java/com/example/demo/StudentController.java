@@ -13,10 +13,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequestMapping("/api")
 public class StudentController {
 
-    // in-memory "database"
+    // in-memory "database" of students
     private static final Map<String, Student> studentDatabase = new ConcurrentHashMap<>();
 
-    // generate a test account
+    // generate a test student account
     static {
         Student defaultStudent = new Student();
         defaultStudent.setStudentId("1001");
@@ -27,31 +27,47 @@ public class StudentController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> loginRequest) {
-        String studentId = loginRequest.get("studentId");
-        String password = loginRequest.get("password");
+    public ResponseEntity<?> login(@RequestBody StudentLoginRequest loginRequest) {
+        String userId = loginRequest.getUserId();
+        String password = loginRequest.getPassword();
+        String role = loginRequest.getRole(); // "STUDENT" or "FACULTY"
 
-        // 1. verify the input is not empty
-        if (studentId == null || studentId.trim().isEmpty() ||
+        Map<String, Object> response = new HashMap<>();
+
+        // 0. input must not be empty
+        if (userId == null || userId.trim().isEmpty() ||
             password == null || password.trim().isEmpty()) {
-            Map<String, String> error = new HashMap<>();
-            error.put("message", "Student ID and Password cannot be empty.");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            response.put("status", "error");
+            response.put("message", "User ID and Password cannot be empty.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        // 2. check the student existence
-        Student student = studentDatabase.get(studentId);
+        // 1. Faculty login (hardcoded test account for Quiz2)
+        if ("FACULTY".equals(role)) {
+            if ("faculty1".equals(userId) && "123".equals(password)) {
+                response.put("status", "success");
+                response.put("userId", userId);
+                response.put("role", "FACULTY");
+                return ResponseEntity.ok(response);
+            } else {
+                response.put("status", "error");
+                response.put("message", "Invalid Faculty credentials.");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+        }
 
-        // 3. validate the login info
+        // 2. Student login (existing logic, now returns the role as well)
+        Student student = studentDatabase.get(userId);
         if (student != null && student.getPassword().equals(password)) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("id", student.getStudentId());
+            response.put("status", "success");
+            response.put("userId", student.getStudentId());
             response.put("name", student.getName());
+            response.put("role", "STUDENT");
             return ResponseEntity.ok(response);
         } else {
-            Map<String, String> error = new HashMap<>();
-            error.put("message", "Invalid Student ID or Password");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+            response.put("status", "error");
+            response.put("message", "Invalid Student ID or Password");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
     }
 
