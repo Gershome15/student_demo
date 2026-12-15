@@ -8,6 +8,7 @@
       <button @click="goBack" class="btn">Return to login page</button>
       <button @click="openCourseApi" class="btn">Open Course API</button>
       <button @click="fetchCourses" class="btn">Load Courses</button>
+      <button @click="goToEnrollment" class="btn">My Enrollments</button>
     </div>
 
     <div class="container">
@@ -67,6 +68,10 @@ const goBack = () => {
 
 const openCourseApi = () => {
   window.open('http://localhost:8080/api/courses', '_blank')
+}
+
+const goToEnrollment = () => {
+  router.push('/enrollment')
 }
 
 const fetchCourses = async () => {
